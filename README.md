@@ -71,7 +71,7 @@ python scripts/smoke_test.py
 
 Runs HTTP tests against the live stack, including unauthorized requests, CRUD and cross-user read/update/delete denial. Test notes are cleaned up.
 
-With Go 1.23 or newer installed:
+With Go 1.25 or newer installed:
 
 ```sh
 go mod tidy
@@ -79,7 +79,7 @@ go test ./...
 go vet ./...
 ```
 
-The Docker build resolves Go dependencies on first use. Commit the generated go.sum after verifying the build.
+The Docker builder uses Go 1.25 and downloads dependencies using the committed go.mod and go.sum. Keep these files synchronized and commit both whenever dependencies change. If a build fails after changing the signing secret, the old container may still use the previous secret; rebuild successfully before rerunning smoke tests.
 
 ## Architecture
 
