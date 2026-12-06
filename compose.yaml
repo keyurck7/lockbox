@@ -19,7 +19,7 @@ services:
       DATABASE_URL: "host=db port=5432 user=notes dbname=notes password=${POSTGRES_PASSWORD:-local_notes_password} sslmode=disable"
       GIN_MODE: release
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${LOCKBOX_PORT:-8095}:8080"
     depends_on:
       db:
         condition: service_healthy
