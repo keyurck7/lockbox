@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS notes (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    owner_id TEXT NOT NULL,
+    title VARCHAR(200) NOT NULL CHECK (length(trim(title)) > 0),
+    content TEXT NOT NULL CHECK (length(content) <= 10000),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS notes_owner_id_idx ON notes (owner_id, id);
