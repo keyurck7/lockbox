@@ -14,7 +14,9 @@ cd lockbox
 docker compose up --build -d
 ```
 
-Open http://localhost:8080/health. Expected response: `{"status":"ok"}`.
+Open http://localhost:8095/health. Expected response: `{"status":"ok"}`.
+
+If the default host port 8095 is unavailable, set LOCKBOX_PORT to another free port in .env or your shell and use that port in your requests. For smoke tests with a non-default port, set API_URL accordingly.
 
 The database is private to the Compose network. The API is bound to localhost. Compose waits for PostgreSQL, and the API initializes its schema automatically. Notes persist in a named volume.
 
@@ -54,9 +56,9 @@ Requires Python 3 for the local token helper; Docker is sufficient to run the AP
 $tokens = python scripts/smoke_test.py --tokens | ConvertFrom-Json
 $alice = @{ Authorization = "Bearer $($tokens.alice)" }
 $bob = @{ Authorization = "Bearer $($tokens.bob)" }
-$note = Invoke-RestMethod -Method Post -Uri http://localhost:8080/notes -Headers $alice -ContentType 'application/json' -Body (@{title='My note';content='Private'} | ConvertTo-Json)
-Invoke-RestMethod -Uri http://localhost:8080/notes -Headers $alice
-Invoke-RestMethod -Uri "http://localhost:8080/notes/$($note.id)" -Headers $bob
+$note = Invoke-RestMethod -Method Post -Uri http://localhost:8095/notes -Headers $alice -ContentType 'application/json' -Body (@{title='My note';content='Private'} | ConvertTo-Json)
+Invoke-RestMethod -Uri http://localhost:8095/notes -Headers $alice
+Invoke-RestMethod -Uri "http://localhost:8095/notes/$($note.id)" -Headers $bob
 ```
 
 The last request should return 404. The helper generates tokens from the same local configuration as Compose; it is not an API login endpoint.
