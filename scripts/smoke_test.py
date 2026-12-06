@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-BASE = os.environ.get("API_URL", "http://localhost:8080")
+BASE = os.environ.get("API_URL", "http://localhost:8095")
 # Keep the local demo usable without configuration. Environment overrides .env.
 def local_secret():
     if "JWT_SECRET" in os.environ:
