@@ -28,6 +28,7 @@ func TestAuthentication(t *testing.T) {
   {"bad scheme", "Basic "+valid, 401},
   {"wrong secret", "Bearer "+sign(jwt.SigningMethodHS256, "user-1", nil, []byte("wrong")), 401},
   {"expired", "Bearer "+sign(jwt.SigningMethodHS256, "user-1", jwt.NewNumericDate(time.Now().Add(-time.Hour)), secret), 401},
+  {"unregistered subject", "Bearer "+sign(jwt.SigningMethodHS256, "user-3", nil, secret), 401},
   {"reserved account subject", "Bearer "+sign(jwt.SigningMethodHS256, "account:1", nil, secret), 401},
   {"empty subject", "Bearer "+sign(jwt.SigningMethodHS256, "", nil, secret), 401},
   {"wrong algorithm", "Bearer "+sign(jwt.SigningMethodHS512, "user-1", nil, secret), 401},
