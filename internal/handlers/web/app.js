@@ -3,29 +3,20 @@ const $ = id => document.getElementById(id);
 const profiles = {alice:{name:'Alice',sub:'user-1'},bob:{name:'Bob',sub:'user-2'}};
 const buttons = [...document.querySelectorAll('[data-user]')];
 let active = 'alice', notes = [], editing = null, connected = false, busy = false;
-
 function status(message, error=false) {
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
 }
-
 function controls() {
-  for (const id of ['newNote','refresh','search','probeButton','save','title','content','cancel','probeID','disconnect']) $(id).disabled = !connected || busy;
+  for (const id of ['newNote','refresh','search','save','title','content','cancel','disconnect']) $(id).disabled = !connected || busy;
   $('connect').disabled = $('token').disabled = busy;
   $('connectForm').hidden = connected;
   $('loginHeading').textContent = connected ? 'Signed in as '+profiles[active].name : 'Sign in to Lockbox';
-  $('sessionState').textContent = connected ? 'Verified session' : 'Not connected';
   for (const button of buttons) button.disabled = busy || connected;
   for (const button of $('notes').querySelectorAll('button')) button.disabled = busy || !connected;
 }
 
-function trace(method, path, code, body) {
-  $('traceRequest').textContent = method+' '+path;
-  $('traceStatus').textContent = String(code);
-  $('traceBody').textContent = body===null ? '(no response body)' : JSON.stringify(body,null,2);
-}
-
-// All API calls use the same cookie, error handling and inspector.
+// All API calls share the same cookie and error handling.
 async function request(method, path, body, token='') {
   const headers = {'X-Lockbox-Request':'1'};
   if (token) headers.Authorization = 'Bearer '+token;
@@ -35,19 +26,14 @@ async function request(method, path, body, token='') {
   try {
     response = await fetch(path,{method,headers,credentials:'same-origin',cache:'no-store',body:JSON.stringify(body)});
   } catch {
-    trace(method,path,'Network error',{error:'Cannot reach API'});
     throw new Error('Cannot reach Lockbox API.');
   }
   const data = response.status===204 ? null : await response.json().catch(()=>({error:'Unexpected response'}));
-  trace(method,path,response.status,data);
   if (!response.ok) {
-    const error = new Error(response.status+' · '+(data?.error || response.statusText));
-    error.code = response.status;
-    throw error;
+    throw Object.assign(new Error(response.status+' · '+(data?.error || response.statusText)), {code:response.status});
   }
   return data;
 }
-
 function render() {
   const root = $('notes'), query = $('search').value.toLowerCase();
   root.replaceChildren();
@@ -64,18 +50,16 @@ function render() {
     row.querySelector('.note-title').textContent = note.title;
     row.querySelector('.note-content').textContent = note.content;
     row.querySelector('.note-meta').textContent = '#'+note.id+' · '+new Date(note.updated_at).toLocaleString();
-    row.querySelector('.edit').onclick = ()=>openEditor(note);
+    row.querySelector('.edit').onclick = ()=>run(async ()=>openEditor(await request('GET','/notes/'+note.id)));
     row.querySelector('.danger').onclick = ()=>remove(note);
     root.append(row);
   }
 }
-
 function resetEditor() {
   editing = null;
   $('editor').reset();
   $('editor').hidden = true;
 }
-
 function clearSession() {
   connected = false;
   notes = [];
@@ -92,7 +76,6 @@ async function run(action) {
   catch(e) { if(e.code===401) clearSession(); status(e.message,true); }
   finally { busy=false; render(); controls(); }
 }
-
 function select(user) {
   active = user;
   $('heading').textContent = profiles[user].name+"'s notes";
@@ -107,29 +90,25 @@ function select(user) {
   render();
   controls();
 }
-
 async function load() {
   const data = await request('GET','/notes');
   if (!Array.isArray(data)) throw new Error('Expected a list of notes.');
   notes = data;
   connected = true;
 }
-
 async function restore() {
   let user;
   try { user = await request('GET','/auth/me'); }
-  catch(e) { if(e.code!==401) throw e; trace('—','—','',null); return; }
+  catch(e) { if(e.code!==401) throw e; return; }
   const profile = Object.keys(profiles).find(key=>profiles[key].sub===user.sub);
   if (!profile) throw new Error('Unregistered user');
   select(profile);
   await load();
   status('Session restored.');
 }
-
 for (const button of buttons) button.onclick = ()=>{
   if(!connected && !busy) { select(button.dataset.user); status(''); }
 };
-
 $('connectForm').onsubmit = e=>{
   e.preventDefault();
   const token = $('token').value.trim().replace(/^Bearer\s+/i,'').replace(/\s/g,'');
@@ -144,7 +123,6 @@ $('connectForm').onsubmit = e=>{
     status('Verified. Welcome, '+profiles[active].name+'!');
   });
 };
-
 $('disconnect').onclick = ()=>run(async ()=>{
   await request('POST','/auth/logout');
   clearSession();
@@ -153,9 +131,8 @@ $('disconnect').onclick = ()=>run(async ()=>{
 });
 $('refresh').onclick = ()=>run(load);
 $('search').oninput = ()=>{ render(); controls(); };
-
 function openEditor(note=null) {
-  if(!connected || busy) return;
+  if(!connected) return;
   editing = note?.id ?? null;
   $('editorHeading').textContent = note ? 'Edit note' : 'New note';
   $('title').value = note?.title ?? '';
@@ -163,7 +140,6 @@ function openEditor(note=null) {
   $('editor').hidden = false;
   $('title').focus();
 }
-
 $('newNote').onclick = ()=>openEditor();
 $('cancel').onclick = resetEditor;
 $('editor').onsubmit = e=>{
@@ -177,7 +153,6 @@ $('editor').onsubmit = e=>{
     status(id===null?'Note created.':'Note updated.');
   });
 };
-
 function remove(note) {
   if (!connected || busy || !confirm('Delete this note permanently?')) return;
   run(async ()=>{
@@ -187,13 +162,6 @@ function remove(note) {
     status('Note deleted.');
   });
 }
-
-$('probeForm').onsubmit = e=>{
-  e.preventDefault();
-  const id = $('probeID').value;
-  if(!connected || !/^[1-9][0-9]*$/.test(id)) return;
-  run(async ()=>{ await request('GET','/notes/'+id); status('Note retrieved.'); });
-};
 
 fetch('/health',{cache:'no-store'}).then(r=>{
   if(!r.ok) throw Error();
