@@ -1,7 +1,6 @@
 package middleware
 
 import (
- "errors"
  "net/http"
  "strings"
 
@@ -35,17 +34,16 @@ func BearerToken(r *http.Request) (string, bool) {
  return fields[1],true
 }
 
-func Verify(raw string, secret []byte) (User,error) {
+func Verify(raw string, secret []byte) (User, bool) {
  claims := &jwt.RegisteredClaims{}
- token,err := jwt.ParseWithClaims(raw,claims,func(t *jwt.Token)(any,error){
-  if t.Method != jwt.SigningMethodHS256 { return nil,errors.New("unexpected signing algorithm") }
-  return secret,nil
- },jwt.WithValidMethods([]string{"HS256"}))
- // exp is optional because the two challenge JWTs have no expiration.
- if err != nil || token == nil || !token.Valid { return User{},errors.New("invalid token") }
- user,ok := RegisteredUser(claims.Subject)
- if !ok { return User{},errors.New("unknown subject") }
- return user,nil
+ // The JWT library enforces HS256 and validates exp/nbf when present.
+ token, err := jwt.ParseWithClaims(raw, claims, func(_ *jwt.Token) (any, error) {
+  return secret, nil
+ }, jwt.WithValidMethods([]string{"HS256"}))
+ if err != nil || token == nil || !token.Valid {
+  return User{}, false
+ }
+ return RegisteredUser(claims.Subject)
 }
 
 func Auth(secret []byte) gin.HandlerFunc {
@@ -65,8 +63,8 @@ func Auth(secret []byte) gin.HandlerFunc {
     c.AbortWithStatusJSON(403,gin.H{"error":"missing browser request header"});return
    }
   }
-  user,err:=Verify(raw,secret)
-  if err!=nil { unauthorized(); return }
+  user,ok:=Verify(raw,secret)
+  if !ok { unauthorized(); return }
   if expected:=c.GetHeader("X-Lockbox-Subject"); expected!="" && expected!=user.Subject { unauthorized(); return }
   c.Set(SubjectKey,user.Subject)
   c.Next()
