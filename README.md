@@ -14,7 +14,7 @@ cd lockbox
 docker compose up --build -d
 ```
 
-Open http://localhost:8095/health. Expected response: `{"status":"ok"}`.
+Open http://localhost:8095/ for the browser workspace, or http://localhost:8095/health for the API health check. Expected health response: `{"status":"ok"}`.
 
 If the default host port 8095 is unavailable, set LOCKBOX_PORT to another free port in .env or your shell and use that port in your requests. For smoke tests with a non-default port, set API_URL accordingly.
 
@@ -62,6 +62,24 @@ Invoke-RestMethod -Uri "http://localhost:8095/notes/$($note.id)" -Headers $bob
 ```
 
 The last request should return 404. The helper generates tokens from the same local configuration as Compose; it is not an API login endpoint.
+
+## Browser workspace
+
+Open http://localhost:8095/ in your browser. Select Alice or Bob and paste that user's JWT in the masked token field. Use the tokens supplied to you privately, or generate local demonstration tokens with `python scripts/smoke_test.py --tokens`. Copy only the matching token value, not the JSON object. Connect each identity once; switching profiles restores its session until page reload or disconnect.
+
+The workspace supports real create, list, update, delete and GET-by-ID calls, plus a client-side search of your own loaded notes. The API inspector displays the last HTTP method, path, status and response body without displaying authorization headers. To demonstrate isolation, note Alice's ID, switch to Bob, and try that ID in the inspector.
+
+HTML, CSS and vanilla JavaScript are embedded into the Go executable. No Node.js, extra service or frontend build is required. Tokens remain in browser memory only; the UI is intended for localhost demonstrations. JWT verification and ownership checks remain in the API, not the browser.
+
+## Postman
+
+1. Open the Postman desktop app and import `postman/Lockbox.postman_collection.json`.
+2. In collection Variables, set the local values of `alice_token` and `bob_token` to the corresponding JWT strings (without the Bearer prefix). The included values are blank; do not share, export or sync real credentials. Use a private local workspace or local secret variables where available.
+3. Leave `base_url` at `http://localhost:8095` unless you changed the port.
+4. Send requests individually in numerical order, or run the collection once in Collection Runner. The create requests automatically save the two note IDs as collection variables.
+5. The 19 requests cover health, authentication, user-isolated CRUD, invalid input and owner spoofing. Expected 401 and 404 responses are successful security tests. The final requests delete the demo notes.
+
+If you run an individual request that requires an ID, first run the corresponding create request. If a create request fails, stop and fix it before continuing.
 
 ## Tests
 
