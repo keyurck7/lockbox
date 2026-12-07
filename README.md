@@ -65,11 +65,15 @@ The last request should return 404. The helper generates tokens from the same lo
 
 ## Browser workspace
 
-Open http://localhost:8095/ in your browser. Select Alice or Bob and paste that user's JWT in the masked token field. Use the tokens supplied to you privately, or generate local demonstration tokens with `python scripts/smoke_test.py --tokens`. Copy only the matching token value, not the JSON object. Connect each identity once; switching profiles restores its session until page reload or disconnect.
+Open http://localhost:8095/ in your browser. The default workspace supports email/password registration and sign-in. Enter an email and a new password (8–72 bytes) and click Create account, or sign in with an existing account. A random 24-hour session cookie keeps the account signed in across refreshes and server restarts, unless the session expires or is revoked by logout.
+
+For the original interview challenge, select Alice or Bob in the separate JWT demo and paste that user's JWT in the masked token field. Use the tokens supplied to you privately, or generate local demonstration tokens with `python scripts/smoke_test.py --tokens`. Copy only the matching token value, not the JSON object. Connect each identity once; switching profiles restores its session until page reload or disconnect.
 
 The workspace supports real create, list, update, delete and GET-by-ID calls, plus a client-side search of your own loaded notes. The API inspector displays the last HTTP method, path, status and response body without displaying authorization headers. To demonstrate isolation, note Alice's ID, switch to Bob, and try that ID in the inspector.
 
-HTML, CSS and vanilla JavaScript are embedded into the Go executable. No Node.js, extra service or frontend build is required. Tokens remain in browser memory only; the UI is intended for localhost demonstrations. JWT verification and ownership checks remain in the API, not the browser.
+HTML, CSS and vanilla JavaScript are embedded into the Go executable. No Node.js, extra service or frontend build is required. Demo JWTs remain in browser memory only. Normal accounts use a separate HttpOnly, SameSite=Strict cookie with a random opaque session token; PostgreSQL stores its SHA-256 hash and expiration, not the raw token. Passwords are hashed with bcrypt. Cookie-authenticated writes require a custom same-origin request header. The API still verifies bearer JWTs for the original challenge; the account: subject namespace is reserved and rejected for bearer tokens. The UI is intended for localhost demonstrations.
+
+Account tables are created automatically on startup; existing notes remain untouched. Account notes are separate from Alice/Bob challenge notes. Production hardening still requires HTTPS with Secure cookies behind a trusted proxy, login throttling, email verification, password reset, expired-session cleanup and a managed identity provider where appropriate.
 
 ## Postman
 
@@ -85,9 +89,10 @@ If you run an individual request that requires an ID, first run the correspondin
 
 ```sh
 python scripts/smoke_test.py
+python scripts/account_test.py
 ```
 
-Runs HTTP tests against the live stack, including unauthorized requests, CRUD and cross-user read/update/delete denial. Test notes are cleaned up.
+Runs HTTP tests against the live stack, including unauthorized requests, CRUD and cross-user read/update/delete denial. Test notes are cleaned up. The account test also exercises registration, session restoration, CSRF header enforcement, logout revocation, bad passwords and account isolation. Two random test accounts remain in the local database per run.
 
 With Go 1.25 or newer installed:
 
