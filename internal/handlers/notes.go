@@ -22,10 +22,17 @@ func Router(store repository.Store, secret []byte) *gin.Engine {
  r := gin.New()
  r.Use(gin.Logger(), gin.Recovery())
  _ = r.SetTrustedProxies(nil)
+ r.Use(func(c *gin.Context) { c.Header("Cache-Control", "no-store"); c.Next() })
  registerUI(r)
  r.GET("/health", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
  h := Notes{store: store}
- g := r.Group("/notes", middleware.Auth(secret))
+ auth := middleware.Auth(secret)
+ if accounts, ok := store.(repository.AccountStore); ok {
+  h := Accounts{store: accounts}
+  h.routes(r)
+  auth = h.authOrJWT(secret)
+ }
+ g := r.Group("/notes", auth)
  g.POST("", h.create)
  g.GET("", h.list)
  g.GET("/:id", h.get)
