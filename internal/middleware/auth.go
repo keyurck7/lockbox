@@ -67,6 +67,7 @@ func Auth(secret []byte) gin.HandlerFunc {
   }
   user,err:=Verify(raw,secret)
   if err!=nil { unauthorized(); return }
+  if expected:=c.GetHeader("X-Lockbox-Subject"); expected!="" && expected!=user.Subject { unauthorized(); return }
   c.Set(SubjectKey,user.Subject)
   c.Next()
  }
