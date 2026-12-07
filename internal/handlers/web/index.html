@@ -6,7 +6,80 @@
 <title>Lockbox | Private notes</title>
 <style>
 :root{font:15px/1.5 system-ui,sans-serif;color:#292b29;background:#fff;--ink:#292b29;--muted:#777a74;--line:#e9e7e1;--accent:#b94b38;--soft:#faeee8}
-*{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:8px;padding:9px 13px;background:#f4f2ee;color:var(--ink)}button:hover{filter:brightness(.96)}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #b94b38;outline-offset:3px}.primary{background:var(--accent);color:white;font-weight:650}.subtle{background:none;color:var(--muted)}.danger{color:#ae3d2c}.layout{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}.side{background:#faf9f6;border-right:1px solid var(--line);padding:28px 20px;display:flex;flex-direction:column;gap:24px}.brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:750;letter-spacing:-1px}.logo{background:var(--accent);color:white;width:36px;height:36px;border-radius:10px;display:grid;place-items:center}.logo svg{width:21px;height:21px}.tag{font-size:12px;color:var(--muted);margin:7px 0 0}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;color:var(--muted);margin:0 0 8px}.profile{display:flex;align-items:center;gap:10px;width:100%;margin:5px 0;background:none;text-align:left}.profile.active{background:var(--soft);color:#943b2b}.avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#eadcd0;font-weight:700}.profile[data-user=bob] .avatar{background:#dce7dc;color:#49634c}.profile small{display:block;color:var(--muted);font-size:11px}.side-foot{margin-top:auto;font-size:12px;color:var(--muted)}.main{padding:42px clamp(22px,6vw,90px);max-width:1100px;width:100%;margin:auto;align-self:start}.top{display:flex;align-items:center;justify-content:space-between;gap:16px}.pill{font-size:12px;color:#52715a;background:#edf3e9;padding:5px 10px;border-radius:20px;white-space:nowrap}.pill.off{background:#f8eae5;color:#a84936}h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:13px 0 8px}h2{font-size:19px;letter-spacing:-.4px;margin:0}p{margin:0}.muted{color:var(--muted);font-size:13px}.workspace{margin-top:30px}.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0 12px}.toolbar input{flex:1;min-width:120px}.field,input,textarea{border:1px solid var(--line);border-radius:8px;padding:11px 12px;background:white;color:var(--ink)}textarea{resize:vertical;min-height:100px}label{font-weight:600;font-size:13px}label input,label textarea{display:block;width:100%;margin-top:5px;font-weight:400}.panel{border:1px solid var(--line);border-radius:13px;padding:20px;margin-top:16px;background:#fff}.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.note{display:flex;align-items:flex-start;gap:14px;padding:17px 0;border-bottom:1px solid var(--line)}.note-icon{width:30px;height:30px;flex:none;border:1px solid #e8d9cf;color:var(--accent);border-radius:8px;display:grid;place-items:center;background:#fff8f2}.note-body{flex:1;min-width:0}.note-title{font-size:15px;font-weight:650;overflow-wrap:anywhere}.note-content{white-space:pre-wrap;overflow-wrap:anywhere;color:#5e625c;margin:5px 0;font-size:14px}.note-meta{color:var(--muted);font-size:11px}.actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.actions button{font-size:12px;padding:6px 9px}.empty{padding:48px 15px;text-align:center;color:var(--muted);border:1px dashed #ded9d1;border-radius:12px;margin:12px 0}.editor{display:grid;gap:12px}.editor[hidden],[hidden]{display:none!important}.status{min-height:22px;margin-top:12px;color:#52715a;font-size:13px}.status.error{color:#aa3c2c}.trace{margin-top:30px;border-top:1px solid var(--line);padding-top:16px}summary{cursor:pointer;font-weight:650;font-size:13px}.trace-head{display:flex;gap:12px;align-items:center;margin:15px 0 8px;font-size:13px;flex-wrap:wrap}pre{background:#f8f7f4;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:270px;overflow:auto}.probe{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.probe input{width:130px}.session{background:#faf9f6}.session label{display:block;margin-bottom:12px}.session input{font-family:monospace;font-size:12px}.hint{font-size:12px;color:var(--muted);margin-top:8px}.spacer{flex:1}@media(max-width:720px){.layout{grid-template-columns:1fr}.side{padding:16px;gap:12px;border-right:0;border-bottom:1px solid var(--line)}.profiles{display:flex;gap:8px}.side-foot{display:none}.main{padding:24px 18px}.note{flex-wrap:wrap}.actions{margin-left:44px}.top{align-items:flex-start}h1{font-size:29px}}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:8px;padding:9px 13px;background:#f4f2ee;color:var(--ink)}
+button:hover{filter:brightness(.96)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #b94b38;outline-offset:3px}
+.primary{background:var(--accent);color:white;font-weight:650}
+.subtle{background:none;color:var(--muted)}
+.danger{color:#ae3d2c}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+.side{background:#faf9f6;border-right:1px solid var(--line);padding:28px 20px;display:flex;flex-direction:column;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:750;letter-spacing:-1px}
+.logo{background:var(--accent);color:white;width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+.logo svg{width:21px;height:21px}
+.tag{font-size:12px;color:var(--muted);margin:7px 0 0}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;color:var(--muted);margin:0 0 8px}
+.profile{display:flex;align-items:center;gap:10px;width:100%;margin:5px 0;background:none;text-align:left}
+.profile.active{background:var(--soft);color:#943b2b}
+.avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#eadcd0;font-weight:700}
+.profile[data-user=bob] .avatar{background:#dce7dc;color:#49634c}
+.profile small{display:block;color:var(--muted);font-size:11px}
+.side-foot{margin-top:auto;font-size:12px;color:var(--muted)}
+.main{padding:42px clamp(22px,6vw,90px);max-width:1100px;width:100%;margin:auto;align-self:start}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.pill{font-size:12px;color:#52715a;background:#edf3e9;padding:5px 10px;border-radius:20px;white-space:nowrap}
+.pill.off{background:#f8eae5;color:#a84936}
+h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:13px 0 8px}
+h2{font-size:19px;letter-spacing:-.4px;margin:0}
+p{margin:0}
+.muted{color:var(--muted);font-size:13px}
+.workspace{margin-top:30px}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0 12px}
+.toolbar input{flex:1;min-width:120px}
+input,textarea{border:1px solid var(--line);border-radius:8px;padding:11px 12px;background:white;color:var(--ink)}
+textarea{resize:vertical;min-height:100px}
+label{font-weight:600;font-size:13px}
+label input,label textarea{display:block;width:100%;margin-top:5px;font-weight:400}
+.panel{border:1px solid var(--line);border-radius:13px;padding:20px;margin-top:16px;background:#fff}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.note{display:flex;align-items:flex-start;gap:14px;padding:17px 0;border-bottom:1px solid var(--line)}
+.note-icon{width:30px;height:30px;flex:none;border:1px solid #e8d9cf;color:var(--accent);border-radius:8px;display:grid;place-items:center;background:#fff8f2}
+.note-body{flex:1;min-width:0}
+.note-title{font-size:15px;font-weight:650;overflow-wrap:anywhere}
+.note-content{white-space:pre-wrap;overflow-wrap:anywhere;color:#5e625c;margin:5px 0;font-size:14px}
+.note-meta{color:var(--muted);font-size:11px}
+.actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.actions button{font-size:12px;padding:6px 9px}
+.empty{padding:48px 15px;text-align:center;color:var(--muted);border:1px dashed #ded9d1;border-radius:12px;margin:12px 0}
+.editor{display:grid;gap:12px}
+[hidden]{display:none!important}
+.status{min-height:22px;margin-top:12px;color:#52715a;font-size:13px}
+.status.error{color:#aa3c2c}
+.trace{margin-top:30px;border-top:1px solid var(--line);padding-top:16px}
+summary{cursor:pointer;font-weight:650;font-size:13px}
+.trace-head{display:flex;gap:12px;align-items:center;margin:15px 0 8px;font-size:13px;flex-wrap:wrap}
+pre{background:#f8f7f4;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:270px;overflow:auto}
+.probe{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.probe input{width:130px}
+.session{background:#faf9f6}
+.session label{display:block;margin-bottom:12px}
+.session input{font-family:monospace;font-size:12px}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}
+.side{padding:16px;gap:12px;border-right:0;border-bottom:1px solid var(--line)}
+.profiles{display:flex;gap:8px}
+.side-foot{display:none}
+.main{padding:24px 18px}
+.note{flex-wrap:wrap}
+.actions{margin-left:44px}
+.top{align-items:flex-start}
+h1{font-size:29px}
+}
 </style>
 <script src="/app.js" defer></script>
 </head>
@@ -15,7 +88,6 @@
 <aside class="side">
 <div><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>lockbox<span style="color:#b94b38">.</span></div><p class="tag">Enterprise-grade security for notes you'll never read again.</p></div>
 <div><p class="eyebrow">Registered users</p><div class="profiles"><button class="profile active" data-user="alice" aria-pressed="true"><span class="avatar">A</span><span>Alice<small>user-1</small></span></button><button class="profile" data-user="bob" aria-pressed="false"><span class="avatar">B</span><span>Bob<small>user-2</small></span></button></div></div>
-<div><p class="eyebrow">Workspace</p><button id="newSide" class="primary" style="width:100%" disabled>+ New note</button></div>
 <div class="side-foot">Go · Gin · PostgreSQL<br>Local showcase / JWT-protected API</div>
 </aside>
 <main class="main">
@@ -32,6 +104,13 @@
 <div class="toolbar"><input id="search" type="search" placeholder="Search your notes…" aria-label="Search notes" disabled><button id="newNote" class="primary" disabled>+ Add note</button></div>
 <form id="editor" class="panel editor" hidden><h2 id="editorHeading">New note</h2><label>Title<input id="title" required maxlength="200" placeholder="What's on your mind?"></label><label>Content<textarea id="content" maxlength="10000" placeholder="Write something…"></textarea></label><div class="row"><button id="save" type="submit" class="primary">Save note</button><button id="cancel" type="button">Cancel</button></div></form>
 <div id="notes"><div class="empty">Sign in to see your notes.</div></div>
+<template id="noteTemplate">
+  <article class="note">
+    <span class="note-icon" aria-hidden="true">≡</span>
+    <div class="note-body"><div class="note-title"></div><p class="note-content"></p><div class="note-meta"></div></div>
+    <div class="actions"><button type="button" class="edit">Edit</button><button type="button" class="danger">Delete</button></div>
+  </article>
+</template>
 </section>
 <details class="trace" open><summary>API inspector · live HTTP requests</summary><div class="trace-head"><strong id="traceRequest">No request yet</strong><span id="traceStatus" class="muted"></span></div><pre id="traceBody">The response JSON will appear here. Authorization headers are never displayed.</pre><form id="probeForm" class="probe"><input id="probeID" type="number" min="1" step="1" placeholder="Note ID" aria-label="Note ID" required><button id="probeButton" type="submit" disabled>GET by ID</button></form><p class="hint">Try a note ID belonging to a different user. The API should return 404.</p></details>
 </main></div>
