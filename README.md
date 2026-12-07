@@ -33,7 +33,7 @@ Use `docker compose logs -f api` to see server logs, and `docker compose down` t
 
 The default signing secret is deliberately public and is for local demo use only. Never expose this configuration to the internet or store sensitive information in it. For supplied external JWTs, copy `.env.example` to `.env`, replace JWT_SECRET with the corresponding signing secret privately, then run `docker compose up --build -d`. Do not commit .env or real credentials.
 
-Requests use `Authorization: Bearer <JWT>`. The middleware verifies HS256 and reads the signed subject (`sub`). Tokens without expiration are accepted for the exercise; an expired token is rejected if expiration is present.
+API clients use `Authorization: Bearer <JWT>`. Browser requests use the same verified JWT via an HttpOnly cookie. The middleware verifies HS256, reads the signed subject (`sub`) and accepts the two pre-registered users, Alice (`user-1`) and Bob (`user-2`). Tokens without expiration are accepted for the exercise; an expired token is rejected if expiration is present.
 
 ## Endpoints
 
@@ -65,21 +65,27 @@ The last request should return 404. The helper generates tokens from the same lo
 
 ## Browser workspace
 
-Open http://localhost:8095/ in your browser. The default workspace supports email/password registration and sign-in. Enter an email and a new password (8–72 bytes) and click Create account, or sign in with an existing account. A random 24-hour session cookie keeps the account signed in across refreshes and server restarts, unless the session expires or is revoked by logout.
+Open http://localhost:8095/ and select Alice or Bob, the two pre-registered challenge identities. Paste the corresponding JWT once and choose Verify & sign in. The server verifies the token signature and subject, then sets the same token in an HttpOnly, SameSite=Strict cookie. Refreshing or reopening the browser restores the session for up to eight hours. Sign out before switching users, or use separate browser profiles for two simultaneous sessions.
 
-For the original interview challenge, select Alice or Bob in the separate JWT demo and paste that user's JWT in the masked token field. Use the tokens supplied to you privately, or generate local demonstration tokens with `python scripts/smoke_test.py --tokens`. Copy only the matching token value, not the JSON object. Connect each identity once; switching profiles restores its session until page reload or disconnect.
+The browser and Postman use the same JWT verification middleware. An explicit Authorization header takes precedence over a cookie, and an invalid header never falls back to the cookie. Browser writes require a custom same-origin header. User selection does not grant access; the signed subject determines the note owner. The browser also checks the expected subject to avoid accidental cross-tab identity switches.
 
-The workspace supports real create, list, update, delete and GET-by-ID calls, plus a client-side search of your own loaded notes. The API inspector displays the last HTTP method, path, status and response body without displaying authorization headers. To demonstrate isolation, note Alice's ID, switch to Bob, and try that ID in the inspector.
+The workspace supports real create, list, update, delete and GET-by-ID calls, plus a client-side search. The inspector shows the last HTTP method, path, status and JSON response without displaying the JWT. HTML, CSS and JavaScript are embedded into the Go executable; no frontend build is required.
 
-HTML, CSS and vanilla JavaScript are embedded into the Go executable. No Node.js, extra service or frontend build is required. Demo JWTs remain in browser memory only. Normal accounts use a separate HttpOnly, SameSite=Strict cookie with a random opaque session token; PostgreSQL stores its SHA-256 hash and expiration, not the raw token. Passwords are hashed with bcrypt. Cookie-authenticated writes require a custom same-origin request header. The API still verifies bearer JWTs for the original challenge; the account: subject namespace is reserved and rejected for bearer tokens. The UI is intended for localhost demonstrations.
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | /auth/login | Verify supplied bearer JWT and set browser cookie |
+| GET | /auth/me | Return verified user identity |
+| POST | /auth/logout | Clear browser cookie |
 
-Account tables are created automatically on startup; existing notes remain untouched. Account notes are separate from Alice/Bob challenge notes. Production hardening still requires HTTPS with Secure cookies behind a trusted proxy, login throttling, email verification, password reset, expired-session cleanup and a managed identity provider where appropriate.
+Login and logout require X-Lockbox-Request: 1. The cookie lifetime is a browser convenience; the original supplied JWT is not revoked or made expiring by logout. Never publish real tokens. This is a localhost demo, not a production identity provider. Future work: universal registration/login, short-lived tokens, server-side revocation, HTTPS and Secure cookies for deployment.
+
+No new tables are needed. Any tables or notes created by the earlier experimental password signup implementation are left untouched but are no longer reachable through that removed login flow.
 
 ## Postman
 
 1. Open the Postman desktop app and import `postman/Lockbox.postman_collection.json`.
 2. In collection Variables, set the local values of `alice_token` and `bob_token` to the corresponding JWT strings (without the Bearer prefix). The included values are blank; do not share, export or sync real credentials. Use a private local workspace or local secret variables where available.
-3. Leave `base_url` at `http://localhost:8095` unless you changed the port.
+3. Leave `base_url` at `http://localhost:8095` unless you changed the port. Run without browser session cookies in Postman (clear its cookie jar if needed).
 4. Send requests individually in numerical order, or run the collection once in Collection Runner. The create requests automatically save the two note IDs as collection variables.
 5. The 19 requests cover health, authentication, user-isolated CRUD, invalid input and owner spoofing. Expected 401 and 404 responses are successful security tests. The final requests delete the demo notes.
 
@@ -89,10 +95,9 @@ If you run an individual request that requires an ID, first run the correspondin
 
 ```sh
 python scripts/smoke_test.py
-python scripts/account_test.py
 ```
 
-Runs HTTP tests against the live stack, including unauthorized requests, CRUD and cross-user read/update/delete denial. Test notes are cleaned up. The account test also exercises registration, session restoration, CSRF header enforcement, logout revocation, bad passwords and account isolation. Two random test accounts remain in the local database per run.
+Runs HTTP tests against the live stack, including unauthorized requests, CRUD and cross-user read/update/delete denial. Test notes are cleaned up. Go unit tests also cover JWT browser login, cookie attributes, subject mismatch, CSRF header checks and logout.
 
 With Go 1.25 or newer installed:
 
