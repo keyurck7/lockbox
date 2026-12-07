@@ -1,8 +1,9 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const profiles = {alice:{name:'Alice',sub:'user-1'},bob:{name:'Bob',sub:'user-2'}};
+const profiles = {account:{name:'My account'},alice:{name:'Alice',sub:'user-1'},bob:{name:'Bob',sub:'user-2'}};
 const tokens = {alice:'',bob:''};
-let active = 'alice', notes = [], editing = null, connected = false, busy = false, generation = 0;
+let accountEmail = '';
+let active = 'account', notes = [], editing = null, connected = false, busy = false, generation = 0;
 const buttons = [...document.querySelectorAll('[data-user]')];
 function status(message, error=false) {
   $('status').textContent = message;
@@ -10,7 +11,16 @@ function status(message, error=false) {
 }
 function controls() {
   for (const id of ['newSide','newNote','refresh','search','probeButton','save']) $(id).disabled = !connected || busy;
-  $('disconnect').disabled = !tokens[active];
+  $('disconnect').disabled = !tokens[active] || busy;
+  for(const button of buttons) button.disabled=busy;
+  for(const id of ['login','signup','logout']) $(id).disabled=busy;
+  $('accountPanel').hidden=active!=='account';
+  $('demoPanel').hidden=active==='account';
+  $('accountForm').hidden=!!accountEmail;
+  $('logout').hidden=!accountEmail;
+  $('accountHeading').textContent=accountEmail?'Signed in':'Welcome to Lockbox';
+  $('accountState').textContent=accountEmail?'Signed in as '+accountEmail+' · private browser session':'Passwords are hashed. Your browser session lasts up to 24 hours.';
+  $('accountLabel').textContent=accountEmail||'Sign in or create account';
   $('connect').disabled = busy;
   $('sessionState').textContent = connected ? 'Connected as '+profiles[active].name : 'Not connected';
 }
@@ -26,11 +36,12 @@ function trace(method,path,code,body) {
 }
 async function request(method,path,body,token=tokens[active]) {
   const started = generation;
-  const headers = token ? {Authorization:'Bearer '+token} : {};
+  const headers = {'X-Lockbox-Request':'1'};
+  if(token) headers.Authorization='Bearer '+token;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   let response;
   try {
-    response = await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
+    response = await fetch(path,{method,headers,credentials:active==='account'?'same-origin':'omit',body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
   } catch {
     if(started===generation) trace(method,path,'Network error',{error:'Cannot reach API'});
     throw new Error('Cannot reach Lockbox API.');
@@ -39,7 +50,10 @@ async function request(method,path,body,token=tokens[active]) {
   let data = null;
   if(raw) { try { data = JSON.parse(raw); } catch { data = {error:'Unexpected response'}; } }
   if(started===generation) trace(method,path,response.status,data);
-  if(!response.ok) throw new Error(response.status+' · '+(data?.error || response.statusText));
+  if(!response.ok) {
+    const error=new Error(response.status+' · '+(data?.error || response.statusText));
+    error.code=response.status; throw error;
+  }
   return data;
 }
 function render() {
@@ -51,7 +65,7 @@ function render() {
   if(!connected || !shown.length) {
     const empty = document.createElement('div');
     empty.className = 'empty';
-    empty.textContent = !connected ? 'Connect a token to see your notes.' : query ? 'No matching notes.' : 'No notes yet. Give your thoughts a home.';
+    empty.textContent = !connected ? (active==='account'?'Sign in to see your notes.':'Connect a token to see your notes.') : query ? 'No matching notes.' : 'No notes yet. Give your thoughts a home.';
     root.append(empty); return;
   }
   for(const note of shown) {
@@ -84,7 +98,7 @@ async function run(action) {
   const started=generation;
   busy=true; controls(); render(); status('');
   try { await action(started); }
-  catch(e) { if(started===generation) status(e.message,true); }
+  catch(e) { if(started===generation) { if(e.code===401&&active==='account'){accountEmail='';connected=false;notes=[];resetEditor();$('heading').textContent='Your notes';} status(e.message,true); } }
   finally { if(started===generation){busy=false;controls();render();} }
 }
 async function load(started) {
@@ -94,12 +108,43 @@ async function load(started) {
 function select(user) {
   generation++; active=user; connected=false; busy=false; notes=[];
   $('token').value=''; $('search').value=''; resetEditor();
-  $('heading').textContent=profiles[user].name+"'s notes";
+  $('heading').textContent=user==='account'?'Your notes':profiles[user].name+"'s notes";
   $('profileLabel').textContent=profiles[user].name;
   buttons.forEach(b=>{const selected=b.dataset.user===user;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});
   trace('—','—','',null); status(''); controls(); render();
+  if(user==='account'){run(restoreAccount);return;}
   if(tokens[user]) run(async started=>{await load(started);if(started===generation)status('Session restored.');});
 }
+async function restoreAccount(started) {
+  try {
+    const data=await request('GET','/auth/me');
+    if(started!==generation)return;
+    accountEmail=data.email;
+    await load(started);
+    if(started===generation)$('heading').textContent='Your notes';
+  } catch(e) {
+    if(e.code!==401)throw e;
+    if(started===generation){accountEmail='';connected=false;notes=[];trace('—','—','',null);}
+  }
+}
+$('accountForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const signup=e.submitter?.id==='signup';
+  const data={email:$('email').value,password:$('password').value};
+  $('password').value='';
+  run(async started=>{
+    const account=await request('POST',signup?'/auth/signup':'/auth/login',data);
+    if(started!==generation)return;
+    accountEmail=account.email;
+    await load(started);
+    if(started===generation){$('heading').textContent='Your notes';status(signup?'Account created. Welcome to Lockbox!':'Welcome back.');}
+  });
+});
+$('logout').addEventListener('click',()=>run(async started=>{
+  await request('POST','/auth/logout');
+  if(started!==generation)return;
+  accountEmail='';connected=false;notes=[];resetEditor();$('accountForm').reset();$('heading').textContent='Your notes';status('Signed out.');
+}));
 buttons.forEach(b=>b.addEventListener('click',()=>select(b.dataset.user)));
 $('connectForm').addEventListener('submit',e=>{
   e.preventDefault();
@@ -152,4 +197,4 @@ $('probeForm').addEventListener('submit',e=>{
   run(async started=>{await request('GET','/notes/'+id);if(started===generation)status('Note retrieved.');});
 });
 fetch('/health',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();$('health').textContent='API online';$('health').classList.remove('off');}).catch(()=>{$('health').textContent='API offline';});
-controls();render();
+select('account');
