@@ -118,13 +118,16 @@ buttons.forEach(b=>b.addEventListener('click',()=>{
 }));
 $('connectForm').addEventListener('submit',e=>{
   e.preventDefault();
-  const token=$('token').value.trim().replace(/^Bearer\s+/i,'');
-  if(!token)return;
-  $('token').value='';
+  const token=$('token').value.trim().replace(/^Bearer\s+/i,'').replace(/\s/g,'');
+  if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)){
+    status('Paste the complete JWT (three dot-separated parts), not the signing secret or the full JSON output.',true);
+    return;
+  }
   run(async started=>{
     const user=await request('POST','/auth/login',undefined,token);
     if(started!==generation)return;
     if(user.sub!==profiles[active].sub)throw new Error('Token does not belong to the selected user.');
+    $('token').value='';
     await load(started);
     if(started===generation)status('Verified. Welcome, '+profiles[active].name+'!');
   });
