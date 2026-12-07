@@ -14,18 +14,17 @@
 <div class="layout">
 <aside class="side">
 <div><div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>lockbox<span style="color:#b94b38">.</span></div><p class="tag">Enterprise-grade security for notes you'll never read again.</p></div>
-<div><p class="eyebrow">Personal workspace</p><button class="profile active" data-user="account" aria-pressed="true"><span class="avatar">L</span><span>My account<small id="accountLabel">Sign in or create account</small></span></button></div><div><p class="eyebrow">Interview demo · JWT</p><div class="profiles"><button class="profile" data-user="alice" aria-pressed="false"><span class="avatar">A</span><span>Alice<small>user-1</small></span></button><button class="profile" data-user="bob" aria-pressed="false"><span class="avatar">B</span><span>Bob<small>user-2</small></span></button></div></div>
+<div><p class="eyebrow">Registered users</p><div class="profiles"><button class="profile active" data-user="alice" aria-pressed="true"><span class="avatar">A</span><span>Alice<small>user-1</small></span></button><button class="profile" data-user="bob" aria-pressed="false"><span class="avatar">B</span><span>Bob<small>user-2</small></span></button></div></div>
 <div><p class="eyebrow">Workspace</p><button id="newSide" class="primary" style="width:100%" disabled>+ New note</button></div>
 <div class="side-foot">Go · Gin · PostgreSQL<br>Local showcase / JWT-protected API</div>
 </aside>
 <main class="main">
 <div class="top"><span class="eyebrow">Your private workspace</span><span id="health" class="pill off">Checking API…</span></div>
 <h1 id="heading">Your notes</h1><p class="muted">A little space for everything on your mind.</p>
-<section id="accountPanel" class="panel session" aria-label="Account"><div class="row between"><h2 id="accountHeading">Welcome to Lockbox</h2><button id="logout" class="subtle" hidden>Sign out</button></div><form id="accountForm"><label>Email<input id="email" type="email" autocomplete="username" maxlength="254" placeholder="you@example.com" required></label><label>Password<input id="password" type="password" autocomplete="current-password" minlength="8" maxlength="72" placeholder="At least 8 characters" required></label><div class="row"><button id="login" class="primary" type="submit">Sign in</button><button id="signup" type="submit">Create account</button></div><p class="hint">New here? Enter your email and a new password, then choose Create account. Your private notes stay with your account.</p></form><p id="accountState" class="hint">Passwords are hashed. Your browser session lasts up to 24 hours.</p></section>
-<section id="demoPanel" class="panel session" aria-label="Connect a token" hidden>
-<div class="row between"><h2>Session</h2><button id="disconnect" class="subtle" disabled>Disconnect</button></div>
-<form id="connectForm"><label for="token">Bearer token for <span id="profileLabel">Alice</span><input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste JWT here (eyJ…)" required></label><div class="row"><button id="connect" class="primary" type="submit">Connect</button><span id="sessionState" class="muted">Not connected</span></div></form>
-<p class="hint">Tokens stay in this tab's memory, not local storage. The server verifies identity on every request. Reload to clear both sessions.</p>
+<section id="demoPanel" class="panel session" aria-label="Sign in">
+<div class="row between"><h2 id="loginHeading">Sign in to Lockbox</h2><button id="disconnect" class="subtle" disabled>Sign out</button></div>
+<form id="connectForm"><label for="token">Access token for <span id="profileLabel">Alice</span><input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste JWT here (eyJ…)" required></label><div class="row"><button id="connect" class="primary" type="submit">Verify &amp; sign in</button><span id="sessionState" class="muted">Not connected</span></div></form>
+<p class="hint">Alice and Bob are already registered. Use your issued JWT to sign in once; your browser remembers it for up to 8 hours. Sign out to switch users.</p>
 </section>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 <section class="workspace" aria-label="Notes">
@@ -34,6 +33,6 @@
 <form id="editor" class="panel editor" hidden><h2 id="editorHeading">New note</h2><label>Title<input id="title" required maxlength="200" placeholder="What's on your mind?"></label><label>Content<textarea id="content" maxlength="10000" placeholder="Write something…"></textarea></label><div class="row"><button id="save" type="submit" class="primary">Save note</button><button id="cancel" type="button">Cancel</button></div></form>
 <div id="notes"><div class="empty">Sign in to see your notes.</div></div>
 </section>
-<details class="trace" open><summary>API inspector · live HTTP requests</summary><div class="trace-head"><strong id="traceRequest">No request yet</strong><span id="traceStatus" class="muted"></span></div><pre id="traceBody">The response JSON will appear here. Authorization headers are never displayed.</pre><form id="probeForm" class="probe"><input id="probeID" type="number" min="1" step="1" placeholder="Note ID" aria-label="Note ID" required><button id="probeButton" type="submit" disabled>GET by ID</button></form><p class="hint">Try a note ID belonging to a different account. The API should return 404.</p></details>
+<details class="trace" open><summary>API inspector · live HTTP requests</summary><div class="trace-head"><strong id="traceRequest">No request yet</strong><span id="traceStatus" class="muted"></span></div><pre id="traceBody">The response JSON will appear here. Authorization headers are never displayed.</pre><form id="probeForm" class="probe"><input id="probeID" type="number" min="1" step="1" placeholder="Note ID" aria-label="Note ID" required><button id="probeButton" type="submit" disabled>GET by ID</button></form><p class="hint">Try a note ID belonging to a different user. The API should return 404.</p></details>
 </main></div>
 </body></html>
