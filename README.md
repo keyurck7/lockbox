@@ -2,11 +2,11 @@
 
 > Enterprise-grade security for notes you'll never read again.
 
-A small, multi-user REST API built with Go, Gin, PostgreSQL and JWT authentication. This is a local development and interview exercise, not a production security product.
+A small JWT-protected REST API with Go, Gin, PostgreSQL and a browser workspace. A local interview exercise, not a production identity provider.
 
-## Quick start
+## Run
 
-Install Git and Docker Desktop (with Docker Compose), then:
+Install Git and Docker Desktop. Clone once:
 
 ```sh
 git clone https://github.com/keyurck7/lockbox.git
@@ -14,120 +14,74 @@ cd lockbox
 docker compose up --build -d
 ```
 
-Open http://localhost:8095/ for the browser workspace, or http://localhost:8095/health for the API health check. Expected health response: `{"status":"ok"}`.
+Open http://localhost:8095/ for the workspace or /health for API status.
 
-If the default host port 8095 is unavailable, set LOCKBOX_PORT to another free port in .env or your shell and use that port in your requests. For smoke tests with a non-default port, set API_URL accordingly.
+Compose starts PostgreSQL, waits for its health check and starts the API. The API initializes the schema; the named volume preserves notes. For unchanged code, use `docker compose up -d`; for source changes, use `docker compose up --build -d`. The builder reuses the dependency layer and Go compilation cache. Documentation and Postman files are excluded from the build context.
 
-The database is private to the Compose network. The API is bound to localhost. Compose waits for PostgreSQL, and the API initializes its schema automatically. Notes persist in a named volume.
+Use `docker compose logs -f api` to debug startup, and `docker compose down` to stop without deleting data. Do not use `down -v` unless you intend to erase the database.
 
-For future updates:
+## Configuration and login
 
-```sh
-git pull --ff-only
-docker compose up --build -d
-```
+Copy .env.example to .env only when needed. The default credentials are public, local-demo values. To use the supplied challenge JWTs, privately set JWT_SECRET to the corresponding signing secret. Never commit .env or real credentials. Keep the existing POSTGRES_PASSWORD consistent with the database volume. LOCKBOX_PORT defaults to 8095.
 
-Use `docker compose logs -f api` to see server logs, and `docker compose down` to stop the stack without deleting data.
+Alice (user-1) and Bob (user-2) are pre-registered in middleware/auth.go. Both Postman and the browser use the same HS256 verifier and signed subject. The browser remembers the verified token in an HttpOnly, SameSite=Strict cookie for up to eight hours. Sign out before switching users. Logout clears the cookie; it does not revoke the original JWT.
 
-## Authentication
+For local demonstration tokens, run `python scripts/smoke_test.py --tokens`. Paste only the matching token, not the signing secret or the full JSON output. Use the original challenge tokens for acceptance testing.
 
-The default signing secret is deliberately public and is for local demo use only. Never expose this configuration to the internet or store sensitive information in it. For supplied external JWTs, copy `.env.example` to `.env`, replace JWT_SECRET with the corresponding signing secret privately, then run `docker compose up --build -d`. Do not commit .env or real credentials.
+## REST API
 
-API clients use `Authorization: Bearer <JWT>`. Browser requests use the same verified JWT via an HttpOnly cookie. The middleware verifies HS256, reads the signed subject (`sub`) and accepts the two pre-registered users, Alice (`user-1`) and Bob (`user-2`). Tokens without expiration are accepted for the exercise; an expired token is rejected if expiration is present.
-
-## Endpoints
-
-| Method | Path | Success | Purpose |
-| --- | --- | --- | --- |
-| GET | /health | 200 | Health check |
-| POST | /notes | 201 | Create a note |
-| GET | /notes | 200 | List own notes |
-| GET | /notes/:id | 200 | Get own note |
-| PUT | /notes/:id | 200 | Replace title and content |
-| DELETE | /notes/:id | 204 | Delete own note |
-
-All note endpoints require a valid token. Invalid input returns 400, invalid authentication returns 401, and missing or other users' notes return 404.
-
-### Example (Windows PowerShell)
-
-Requires Python 3 for the local token helper; Docker is sufficient to run the API.
-
-```powershell
-$tokens = python scripts/smoke_test.py --tokens | ConvertFrom-Json
-$alice = @{ Authorization = "Bearer $($tokens.alice)" }
-$bob = @{ Authorization = "Bearer $($tokens.bob)" }
-$note = Invoke-RestMethod -Method Post -Uri http://localhost:8095/notes -Headers $alice -ContentType 'application/json' -Body (@{title='My note';content='Private'} | ConvertTo-Json)
-Invoke-RestMethod -Uri http://localhost:8095/notes -Headers $alice
-Invoke-RestMethod -Uri "http://localhost:8095/notes/$($note.id)" -Headers $bob
-```
-
-The last request should return 404. The helper generates tokens from the same local configuration as Compose; it is not an API login endpoint.
-
-## Browser workspace
-
-Open http://localhost:8095/ and select Alice or Bob, the two pre-registered challenge identities. Paste the corresponding JWT once and choose Verify & sign in. The server verifies the token signature and subject, then sets the same token in an HttpOnly, SameSite=Strict cookie. Refreshing or reopening the browser restores the session for up to eight hours. Sign out before switching users, or use separate browser profiles for two simultaneous sessions.
-
-The browser and Postman use the same JWT verification middleware. An explicit Authorization header takes precedence over a cookie, and an invalid header never falls back to the cookie. Browser writes require a custom same-origin header. User selection does not grant access; the signed subject determines the note owner. The browser also checks the expected subject to avoid accidental cross-tab identity switches.
-
-The workspace supports real create, list, update, delete and GET-by-ID calls, plus a client-side search. The inspector shows the last HTTP method, path, status and JSON response without displaying the JWT. HTML, CSS and JavaScript are embedded into the Go executable; no frontend build is required.
-
-| Method | Path | Purpose |
+| Method | Path | Success |
 | --- | --- | --- |
-| POST | /auth/login | Verify supplied bearer JWT and set browser cookie |
-| GET | /auth/me | Return verified user identity |
-| POST | /auth/logout | Clear browser cookie |
+| GET | /health | 200 |
+| POST | /auth/login | 200 |
+| GET | /auth/me | 200 |
+| POST | /auth/logout | 204 |
+| POST | /notes | 201 |
+| GET | /notes | 200 |
+| GET | /notes/:id | 200 |
+| PUT | /notes/:id | 200 |
+| DELETE | /notes/:id | 204 |
 
-Login and logout require X-Lockbox-Request: 1. The cookie lifetime is a browser convenience; the original supplied JWT is not revoked or made expiring by logout. Never publish real tokens. This is a localhost demo, not a production identity provider. Future work: universal registration/login, short-lived tokens, server-side revocation, HTTPS and Secure cookies for deployment.
+Notes require a verified JWT via Authorization: Bearer or the browser cookie. Login requires a bearer token. Login, logout and cookie-authenticated writes require X-Lockbox-Request: 1. Explicit invalid authorization never falls back to the cookie. Invalid input is 400; invalid authentication is 401; missing or foreign notes are 404. The title must contain 1–200 characters; content may contain up to 10,000 characters.
 
-No new tables are needed. Any tables or notes created by the earlier experimental password signup implementation are left untouched but are no longer reachable through that removed login flow.
+## Architecture and extension
 
-## Postman
+```text
+cmd/api/main.go             startup, configuration, database, HTTP server
+internal/handlers/api.go   shared router, deadlines, JSON, error responses
+internal/handlers/notes.go note routes and CRUD
+internal/handlers/session.go browser login and logout
+internal/middleware/auth.go verified identity
+internal/models/note.go    model and validation
+internal/repository/notes.go database interface and parameterized SQL
+internal/repository/schema.sql database schema and index
+internal/handlers/web/     HTML, CSS and JavaScript embedded in the binary
+```
 
-1. Open the Postman desktop app and import `postman/Lockbox.postman_collection.json`.
-2. In collection Variables, set the local values of `alice_token` and `bob_token` to the corresponding JWT strings (without the Bearer prefix). The included values are blank; do not share, export or sync real credentials. Use a private local workspace or local secret variables where available.
-3. Leave `base_url` at `http://localhost:8095` unless you changed the port. Run without browser session cookies in Postman (clear its cookie jar if needed).
-4. Send requests individually in numerical order, or run the collection once in Collection Runner. The create requests automatically save the two note IDs as collection variables.
-5. The 19 requests cover health, authentication, user-isolated CRUD, invalid input and owner spoofing. Expected 401 and 404 responses are successful security tests. The final requests delete the demo notes.
+Request flow: client → router → JWT middleware → resource handler → repository → PostgreSQL.
 
-If you run an individual request that requires an ID, first run the corresponding create request. If a create request fails, stop and fix it before continuing.
+To add a resource (e.g. tasks or projects), define its model and validation, implement its repository and schema, add its handlers, then register its routes on the protected group in api.go. Reuse shared JSON decoding, request deadlines, responses and JWT identity. Update tests and Postman. Do not add a generic CRUD engine or service layer until real business requirements justify it.
 
-## Tests
+Every note query is scoped by the signed owner ID; the client cannot set ownership. Input decoding rejects unknown fields, oversized bodies and trailing JSON. The repository interface keeps handlers independent of PostgreSQL implementation details.
+
+## Test and demonstrate
+
+With Go 1.25 installed:
 
 ```sh
+go test ./...
+go vet ./...
 python scripts/smoke_test.py
 ```
 
-Runs HTTP tests against the live stack, including unauthorized requests, CRUD and cross-user read/update/delete denial. Test notes are cleaned up. Go unit tests also cover JWT browser login, cookie attributes, subject mismatch, CSRF header checks and logout.
+The Python smoke test needs the running stack, exercises 21 HTTP checks and removes its test notes. Set API_URL if you changed the port. No extra Python dependencies are required.
 
-With Go 1.25 or newer installed:
+For Postman, import postman/Lockbox.postman_collection.json, set base_url and the private local alice_token/bob_token values, clear any Postman cookies and run the 19 requests in order. Create requests capture note IDs; final requests clean up. Expected 401/404 responses are security test successes.
 
-```sh
-go mod tidy
-go test ./...
-go vet ./...
-```
+The browser focuses on note management; Postman provides HTTP inspection. No separate frontend build, account database or password signup is required. Old experimental account tables are not accessed or deleted.
 
-The Docker builder uses Go 1.25 and downloads dependencies using the committed go.mod and go.sum. Keep these files synchronized and commit both whenever dependencies change. If a build fails after changing the signing secret, the old container may still use the previous secret; rebuild successfully before rerunning smoke tests.
+## Future scope
 
-## Architecture
+Production deployment requires HTTPS, private signing keys, short-lived JWTs, token revocation, rate limits, pagination and versioned migrations. Add universal signup or an external OIDC identity provider when needed. No production security or load-capacity claim is made.
 
-```mermaid
-flowchart TD
-    A[HTTP client] --> B[Gin router]
-    B --> C[JWT middleware]
-    C --> D[Note handlers]
-    D --> E[Repository interface]
-    E --> F[PostgreSQL]
-```
-
-- cmd/api: configuration, database connection and HTTP server
-- internal/middleware: JWT signature and subject validation
-- internal/handlers: request validation, HTTP status codes and responses
-- internal/models: data model and input validation
-- internal/repository: parameterized SQL and schema
-
-Each SQL query is scoped to the verified owner. Reads, updates and deletes match both ID and owner_id; the client cannot supply an owner. No user registration is necessary because identity is provided by signed tokens.
-
-Inspired by the architecture of [Go-Gin-Postgres-Todo-REST-API](https://github.com/ArnaCode/Go-Gin-Postgres-Todo-REST-API); independently implemented with AI assistance. Future work: production identity provider, expiring tokens, TLS, versioned migrations, pagination, rate limiting, secret management and encryption at rest where required.
-
-MIT License.
+Architectural inspiration: [Go-Gin-Postgres-Todo-REST-API](https://github.com/ArnaCode/Go-Gin-Postgres-Todo-REST-API). Independently implemented with AI assistance. MIT License.
