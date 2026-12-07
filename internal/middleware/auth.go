@@ -29,7 +29,7 @@ func Auth(secret []byte) gin.HandlerFunc {
    return secret, nil
   }, jwt.WithValidMethods([]string{"HS256"}))
   // exp is optional for the supplied challenge tokens.
-  if err != nil || token == nil || !token.Valid || strings.TrimSpace(claims.Subject) == "" {
+  if err != nil || token == nil || !token.Valid || strings.TrimSpace(claims.Subject) == "" || strings.HasPrefix(claims.Subject, "account:") {
    unauthorized()
    return
   }
