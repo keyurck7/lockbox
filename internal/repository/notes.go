@@ -39,13 +39,13 @@ func (p *Postgres) Init(ctx context.Context) error {
  return nil
 }
 
-const columns = "id, owner_id, title, content, created_at, updated_at"
+const columns = "id, title, content, created_at, updated_at"
 
 type scanner interface{ Scan(...any) error }
 
 func scanNote(row scanner) (models.Note, error) {
  var n models.Note
- err := row.Scan(&n.ID, &n.OwnerID, &n.Title, &n.Content, &n.CreatedAt, &n.UpdatedAt)
+ err := row.Scan(&n.ID, &n.Title, &n.Content, &n.CreatedAt, &n.UpdatedAt)
  if errors.Is(err, sql.ErrNoRows) {
   return n, ErrNotFound
  }
@@ -82,16 +82,10 @@ func (p *Postgres) Update(ctx context.Context, owner string, id int64, in models
 }
 
 func (p *Postgres) Delete(ctx context.Context, owner string, id int64) error {
- result, err := p.db.ExecContext(ctx, "DELETE FROM notes WHERE id=$1 AND owner_id=$2", id, owner)
- if err != nil {
-  return err
- }
- count, err := result.RowsAffected()
- if err != nil {
-  return err
- }
- if count == 0 {
+ var deletedID int64
+ err := p.db.QueryRowContext(ctx, "DELETE FROM notes WHERE id=$1 AND owner_id=$2 RETURNING id", id, owner).Scan(&deletedID)
+ if errors.Is(err, sql.ErrNoRows) {
   return ErrNotFound
  }
- return nil
+ return err
 }
