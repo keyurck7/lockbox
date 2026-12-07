@@ -23,8 +23,8 @@
 <h1 id="heading">Your notes</h1><p class="muted">A little space for everything on your mind.</p>
 <section id="demoPanel" class="panel session" aria-label="Sign in">
 <div class="row between"><h2 id="loginHeading">Sign in to Lockbox</h2><button id="disconnect" class="subtle" disabled>Sign out</button></div>
-<form id="connectForm"><label for="token">Access token for <span id="profileLabel">Alice</span><input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste JWT here (eyJ…)" required></label><div class="row"><button id="connect" class="primary" type="submit">Verify &amp; sign in</button><span id="sessionState" class="muted">Not connected</span></div></form>
-<p class="hint">Alice and Bob are already registered. Use your issued JWT to sign in once; your browser remembers it for up to 8 hours. Sign out to switch users.</p>
+<form id="connectForm"><label for="token">Access token for <span id="profileLabel">Alice</span><input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the complete JWT (eyJ…)" required></label><div class="row"><button id="connect" class="primary" type="submit">Verify &amp; sign in</button><span id="sessionState" class="muted">Not connected</span></div></form>
+<p class="hint">Alice and Bob are already registered. Paste only your issued JWT, not the signing secret. Spaces and PDF line wrapping are removed automatically. Your browser remembers the verified login for up to 8 hours.</p>
 </section>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 <section class="workspace" aria-label="Notes">
