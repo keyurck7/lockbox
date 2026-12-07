@@ -3,3 +3,6 @@
 .git
 *.exe
 __pycache__
+postman/
+scripts/
+README.md
