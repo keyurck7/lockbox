@@ -1,0 +1,659 @@
+{
+  "info": {
+    "name": "Lockbox | Secure Notes API",
+    "description": "Run in order on a local Lockbox instance. Set alice_token and bob_token as local variables (never share or export real tokens). POST requests capture IDs automatically. Final steps clean up the demo notes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8095"
+    },
+    {
+      "key": "alice_token",
+      "value": ""
+    },
+    {
+      "key": "bob_token",
+      "value": ""
+    },
+    {
+      "key": "alice_note_id",
+      "value": ""
+    },
+    {
+      "key": "bob_note_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{base_url}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"API ready\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 · Missing token",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{base_url}}/notes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 · Invalid token",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "not-a-jwt",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 · Alice creates a note",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{alice_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"STACKIT interview\",\n  \"content\": \"Alice private note.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"alice_note_id\", String(pm.response.json().id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 · Bob creates a note",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{bob_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Weekend plans\",\n  \"content\": \"Bob private note.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "if (pm.response.code === 201) pm.collectionVariables.set(\"bob_note_id\", String(pm.response.json().id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 · Alice lists only her notes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{alice_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Alice sees her own note but not Bob’s\", () => { const ids = pm.response.json().map(n => String(n.id)); pm.expect(ids).to.include(pm.collectionVariables.get(\"alice_note_id\")); pm.expect(ids).not.to.include(pm.collectionVariables.get(\"bob_note_id\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 · Bob lists only his notes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{bob_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Bob sees his own note but not Alice’s\", () => { const ids = pm.response.json().map(n => String(n.id)); pm.expect(ids).to.include(pm.collectionVariables.get(\"bob_note_id\")); pm.expect(ids).not.to.include(pm.collectionVariables.get(\"alice_note_id\")); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 · Alice reads her note",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{alice_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes/{{alice_note_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 · Bob cannot read Alice's note",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{bob_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes/{{alice_note_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 · Alice cannot read Bob's note",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{alice_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes/{{bob_note_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 · Bob cannot update Alice's note",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{bob_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes/{{alice_note_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Forbidden edit\",\n  \"content\": \"No access\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 · Bob cannot delete Alice's note",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{bob_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes/{{alice_note_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 · Alice's note is unchanged",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{alice_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes/{{alice_note_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Original content unchanged\", () => pm.expect(pm.response.json().content).to.eql(\"Alice private note.\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 · Reject empty title",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{alice_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \" \",\n  \"content\": \"Invalid\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 · Reject owner spoofing",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{bob_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Spoof\",\n  \"content\": \"\",\n  \"owner_id\": \"user-1\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 · Alice updates her note",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{alice_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes/{{alice_note_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Interview ready\",\n  \"content\": \"Updated content.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Updated content returned\", () => pm.expect(pm.response.json().content).to.eql(\"Updated content.\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 · Alice deletes her note",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{alice_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes/{{alice_note_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 · Deleted note is not found",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{alice_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes/{{alice_note_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 · Bob deletes his note",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{bob_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": "{{base_url}}/notes/{{bob_note_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
