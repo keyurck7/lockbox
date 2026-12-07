@@ -60,12 +60,6 @@ label input,label textarea{display:block;width:100%;margin-top:5px;font-weight:4
 [hidden]{display:none!important}
 .status{min-height:22px;margin-top:12px;color:#52715a;font-size:13px}
 .status.error{color:#aa3c2c}
-.trace{margin-top:30px;border-top:1px solid var(--line);padding-top:16px}
-summary{cursor:pointer;font-weight:650;font-size:13px}
-.trace-head{display:flex;gap:12px;align-items:center;margin:15px 0 8px;font-size:13px;flex-wrap:wrap}
-pre{background:#f8f7f4;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:270px;overflow:auto}
-.probe{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-.probe input{width:130px}
 .session{background:#faf9f6}
 .session label{display:block;margin-bottom:12px}
 .session input{font-family:monospace;font-size:12px}
@@ -95,7 +89,7 @@ h1{font-size:29px}
 <h1 id="heading">Your notes</h1><p class="muted">A little space for everything on your mind.</p>
 <section id="demoPanel" class="panel session" aria-label="Sign in">
 <div class="row between"><h2 id="loginHeading">Sign in to Lockbox</h2><button id="disconnect" class="subtle" disabled>Sign out</button></div>
-<form id="connectForm"><label for="token">Access token for <span id="profileLabel">Alice</span><input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the complete JWT (eyJ…)" required></label><div class="row"><button id="connect" class="primary" type="submit">Verify &amp; sign in</button><span id="sessionState" class="muted">Not connected</span></div></form>
+<form id="connectForm"><label for="token">Access token for <span id="profileLabel">Alice</span><input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the complete JWT (eyJ…)" required></label><div class="row"><button id="connect" class="primary" type="submit">Verify &amp; sign in</button></div></form>
 <p class="hint">Alice and Bob are already registered. Paste only your issued JWT, not the signing secret. Spaces and PDF line wrapping are removed automatically. Your browser remembers the verified login for up to 8 hours.</p>
 </section>
 <div id="status" class="status" role="status" aria-live="polite"></div>
@@ -112,6 +106,5 @@ h1{font-size:29px}
   </article>
 </template>
 </section>
-<details class="trace" open><summary>API inspector · live HTTP requests</summary><div class="trace-head"><strong id="traceRequest">No request yet</strong><span id="traceStatus" class="muted"></span></div><pre id="traceBody">The response JSON will appear here. Authorization headers are never displayed.</pre><form id="probeForm" class="probe"><input id="probeID" type="number" min="1" step="1" placeholder="Note ID" aria-label="Note ID" required><button id="probeButton" type="submit" disabled>GET by ID</button></form><p class="hint">Try a note ID belonging to a different user. The API should return 404.</p></details>
 </main></div>
 </body></html>
