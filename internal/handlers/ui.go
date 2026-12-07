@@ -1,30 +1,25 @@
 package handlers
 
 import (
- "embed"
- "net/http"
+	_ "embed"
 
- "github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin"
 )
 
-// The UI is embedded in the Go binary, so Docker needs no extra web server.
-//go:embed web/index.html web/app.js
-var webFiles embed.FS
+//go:embed web/index.html
+var indexHTML []byte
+
+//go:embed web/app.js
+var appJS []byte
 
 func registerUI(r *gin.Engine) {
- serve := func(name, contentType string) gin.HandlerFunc {
-  return func(c *gin.Context) {
-   data, err := webFiles.ReadFile("web/" + name)
-   if err != nil {
-    c.Status(http.StatusInternalServerError)
-    return
-   }
-   c.Header("Cache-Control", "no-store")
-   c.Header("X-Content-Type-Options", "nosniff")
-   c.Header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
-   c.Data(http.StatusOK, contentType, data)
-  }
- }
- r.GET("/", serve("index.html", "text/html; charset=utf-8"))
- r.GET("/app.js", serve("app.js", "application/javascript; charset=utf-8"))
+	serve := func(data []byte, contentType string) gin.HandlerFunc {
+		return func(c *gin.Context) {
+			c.Header("X-Content-Type-Options", "nosniff")
+			c.Header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+			c.Data(200, contentType, data)
+		}
+	}
+	r.GET("/", serve(indexHTML, "text/html; charset=utf-8"))
+	r.GET("/app.js", serve(appJS, "application/javascript; charset=utf-8"))
 }
