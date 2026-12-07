@@ -22,6 +22,7 @@ func Router(store repository.Store, secret []byte) *gin.Engine {
  r := gin.New()
  r.Use(gin.Logger(), gin.Recovery())
  _ = r.SetTrustedProxies(nil)
+ registerUI(r)
  r.GET("/health", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
  h := Notes{store: store}
  g := r.Group("/notes", middleware.Auth(secret))
