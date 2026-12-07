@@ -29,6 +29,7 @@ func registerSession(r *gin.Engine, secret []byte) {
   if !ok { fail(c,401,"valid bearer token required");return }
   user,err:=middleware.Verify(raw,secret)
   if err!=nil { fail(c,401,"invalid bearer token or unregistered user");return }
+  if expected:=c.GetHeader("X-Lockbox-Subject"); expected!="" && expected!=user.Subject { fail(c,401,"token does not belong to selected user");return }
   // Eight hours of browser convenience, not a change to the original JWT's expiry.
   setBrowserCookie(c,raw,8*60*60)
   c.JSON(200,user)
