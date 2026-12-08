@@ -4,6 +4,7 @@ import (
  "errors"
  "strings"
  "time"
+ "unicode"
  "unicode/utf8"
 )
 
@@ -31,6 +32,10 @@ func (n *NoteInput) Validate() error {
  }
  if strings.ContainsRune(n.Title, 0) || strings.ContainsRune(n.Content, 0) {
   return errors.New("null characters are not allowed")
+ }
+ first, _ := utf8.DecodeRuneInString(strings.TrimSpace(n.Content))
+ if unicode.IsDigit(first) {
+  return errors.New("note content must not start with a number")
  }
  return nil
 }
