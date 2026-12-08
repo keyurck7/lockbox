@@ -12,6 +12,11 @@ func TestNoteValidation(t *testing.T) {
   valid bool
  }{
   {"valid", NoteInput{"  My note  ", "content"}, true},
+  {"leading digit", NoteInput{"Title", "123 Football"}, false},
+  {"digit after whitespace", NoteInput{"Title", "  5 Madrid"}, false},
+  {"unicode digit", NoteInput{"Title", "٣ Football"}, false},
+  {"digit later", NoteInput{"Title", "Football 123"}, true},
+  {"whitespace content", NoteInput{"Title", "   "}, true},
   {"empty content", NoteInput{"Title", ""}, true},
   {"blank title", NoteInput{"   ", "content"}, false},
   {"long title", NoteInput{strings.Repeat("a", 201), ""}, false},
